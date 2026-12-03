@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>세미나 자료</title>
+<script>
+// /v/… 주소로 바로 들어왔는데 아직 로그인 전이면 목록(로그인)으로 보냄
+(function(){var p=location.pathname,i=p.indexOf('/v/');
+ if(i<0){location.replace(p.replace(/[^/]*$/,''));return;}
+ location.replace(p.slice(0,i+1)+'?next='+encodeURIComponent(decodeURIComponent(p.slice(i+3))+location.search));})();
+</script></head><body></body></html>
