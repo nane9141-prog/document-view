@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" class="chk">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -28,6 +28,8 @@ body.in .bg:after{background:linear-gradient(180deg,rgba(7,11,20,.72) 0%,rgba(7,
 .top button:hover{color:#fff;border-color:rgba(255,255,255,.4)}
 .top button:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
 [hidden]{display:none!important}
+/* 저장된 키 확인 중: 입력창 · 목록을 감춰 깜빡임 없음 */
+.chk .gate,.chk .list,.chk #out{visibility:hidden}
 
 /* 게이트 */
 .gate{position:relative;z-index:1;min-height:calc(100vh - 94px - 64px);display:flex;align-items:center;justify-content:center;padding:24px 20px}
@@ -135,6 +137,7 @@ label{display:block;font-size:14px;font-weight:600;color:var(--sub);margin-botto
 <footer class="foot" id="foot">© IR KUDOS</footer>
 
 <script>
+setTimeout(()=>document.documentElement.classList.remove('chk'),5000);
 (async()=>{
 const $=id=>document.getElementById(id);
 const BASE=location.pathname.replace(/[^/]*$/,'');
@@ -175,12 +178,14 @@ async function open(key,fresh){
   const m=await man(key);           // 틀린 비밀번호면 여기서 실패
   if(fresh)await setKey(key);
   await sw();tell('login');
-  if(NEXT){location.replace(BASE+'v/'+NEXT.replace(/^\/+/,''));return;}
+  if(NEXT){GOING=true;location.replace(BASE+'v/'+NEXT.replace(/^\/+/,''));return;}
   render(m);
 }
 
+let GOING=false;
 const k0=await getKey();
 if(k0){try{await open(k0,false);}catch(_){await delKey();}}
+if(!GOING)document.documentElement.classList.remove('chk');
 
 // 비밀번호 보기 · Caps Lock 안내
 $('eye').addEventListener('click',()=>{const on=$('pw').type==='password';$('pw').type=on?'text':'password';
