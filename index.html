@@ -123,7 +123,7 @@ label{display:block;font-size:14px;font-weight:600;color:var(--sub);margin-botto
       <p class="msg" id="msg" role="status" aria-live="polite"></p>
       <button class="go" id="go" type="submit"><span id="gol">열기</span></button>
     </form>
-    <p class="note">이 기기에서는 로그아웃할 때까지 다시 묻지 않습니다. 공용 PC에서는 사용 후 꼭 로그아웃해 주세요.</p>
+    <p class="note">이 기기에서는 7일 동안 다시 묻지 않습니다. 공용 PC에서는 사용 후 꼭 로그아웃해 주세요.</p>
   </div>
 </main>
 
@@ -144,8 +144,10 @@ const ARROW='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 function idb(mode,fn){return new Promise((res,rej)=>{const r=indexedDB.open('seminar-view',1);
   r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=()=>rej(r.error);
   r.onsuccess=()=>{const t=r.result.transaction('k',mode),s=t.objectStore('k'),x=fn(s);t.oncomplete=()=>res(x&&x.result);t.onerror=()=>rej(t.error);};});}
-const getKey=()=>idb('readonly',s=>s.get('key')).catch(()=>null);
-const setKey=k=>idb('readwrite',s=>s.put(k,'key'));
+const TTL=7*24*3600*1000;   // 7일 뒤 다시 비밀번호를 물음
+const getKey=async()=>{const v=await idb('readonly',s=>s.get('key')).catch(()=>null);
+  if(!v||!v.k||!v.at||Date.now()-v.at>TTL){if(v)await delKey().catch(()=>{});return null;}return v.k;};
+const setKey=k=>idb('readwrite',s=>s.put({k,at:Date.now()},'key'));
 const delKey=()=>idb('readwrite',s=>s.delete('key'));
 
 async function man(key){const b=new Uint8Array(await (await fetch('enc/m.bin',{cache:'no-cache'})).arrayBuffer());

@@ -4,7 +4,8 @@
 const SCOPE = new URL(self.registration.scope);
 const BASE = SCOPE.pathname;            // 예: /seminar-view/
 const VP = BASE + 'v/';
-let ST = null;                           // {key, files}
+let ST = null;                           // {key, files, until}
+const TTL = 7 * 24 * 3600 * 1000;
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
@@ -20,7 +21,7 @@ function idbGet() {
     r.onsuccess = () => {
       try {
         const g = r.result.transaction('k').objectStore('k').get('key');
-        g.onsuccess = () => res(g.result || null);
+        g.onsuccess = () => { const v = g.result; res(v && v.k && v.at && Date.now() - v.at <= TTL ? v : null); };  // 7일 지나면 무효
         g.onerror = () => res(null);
       } catch (_) { res(null); }
     };
@@ -31,13 +32,15 @@ async function dec(key, buf) {
   return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12));
 }
 async function state() {
-  if (ST) return ST;
-  const key = await idbGet();
-  if (!key) return null;
+  if (ST && Date.now() < ST.until) return ST;
+  ST = null;
+  const v = await idbGet();
+  if (!v) return null;
+  const key = v.k;
   try {
     const r = await fetch(BASE + 'enc/m.bin', { cache: 'no-cache' });
     const man = JSON.parse(new TextDecoder().decode(await dec(key, await r.arrayBuffer())));
-    ST = { key, files: man.files };
+    ST = { key, files: man.files, until: v.at + TTL };
     return ST;
   } catch (_) { return null; }
 }
