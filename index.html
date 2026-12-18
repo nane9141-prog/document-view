@@ -192,7 +192,7 @@ function render(m){
         const href=`${BASE}v/${esc(i.u)}`;
         const main=`<a${i.pdf?' class="mn"':''} href="${href}">${i.th?`<div class="th"><img src="${BASE}v/${esc(i.th)}" alt="" loading="lazy"></div>`:''}<div class="tx"><b>${esc(i.h)}</b>${i.s?`<span>${esc(i.s)}</span>`:''}</div><span class="ar" aria-hidden="true">${ARROW}</span></a>`;
         if(!i.pdf)return `<li>${main}</li>`;
-        return `<li class="row">${main}<div class="ac"><a class="bt w" href="${href}" aria-label="${esc(i.h)} 웹뷰 바로가기">웹뷰 바로가기${ARROW}</a><a class="bt d" href="${BASE}v/${esc(i.pdf)}" download="${esc(i.dn||'')}" aria-label="${esc(i.h)} PDF 다운로드">${DL}PDF</a></div></li>`;}).join('')+'</ul></div>';
+        return `<li class="row">${main}<div class="ac"><a class="bt w" href="${href}" aria-label="${esc(i.h)} 바로가기">바로가기${ARROW}</a><a class="bt d" href="${BASE}v/${esc(i.pdf)}" download="${esc(i.dn||'')}" aria-label="${esc(i.h)} PDF 다운로드">${DL}PDF</a></div></li>`;}).join('')+'</ul></div>';
     }).join('')+'</section>';
   }).join('');
 }
