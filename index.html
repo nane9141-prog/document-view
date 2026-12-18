@@ -99,6 +99,25 @@ label{display:block;font-size:14px;font-weight:600;color:var(--sub);margin-botto
   .items.feat .th{width:100%}
   .items.feat .ar{display:none}
 }
+/* 웹뷰 바로가기 + PDF 다운로드 */
+.items li.row{display:flex;align-items:center;gap:12px;padding-right:16px;border-radius:var(--r-md);background:var(--card);border:1px solid var(--line);transition:background .15s,border-color .15s}
+.items li.row:hover{background:var(--card-h);border-color:var(--line2)}
+.items li.row>a.mn{flex:1;min-width:0;background:none;border:0}
+.items li.row>a.mn:hover{background:none}
+.items li.row .ar{display:none}
+.ac{flex:none;display:flex;gap:8px}
+.items .ac a.bt{display:inline-flex;flex-direction:row;align-items:center;justify-content:center;gap:7px;height:42px;padding:0 16px;border-radius:21px;font-size:14px;font-weight:650;white-space:nowrap;text-decoration:none;border:1px solid var(--line2);background:transparent;color:var(--sub);transition:background .15s,color .15s,border-color .15s}
+.items .ac a.bt svg{width:15px;height:15px;flex:none}
+.items .ac a.bt.w{background:var(--blue);border-color:var(--blue);color:#fff}
+.items .ac a.bt.w:hover{filter:brightness(1.12)}
+.items .ac a.bt.d:hover{border-color:var(--sky);color:#fff;background:rgba(255,255,255,.04)}
+.items .ac a.bt.busy{opacity:.7;pointer-events:none}
+.items .ac a.bt:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(95,208,255,.3)}
+@media (max-width:720px){
+  .items li.row{flex-direction:column;align-items:stretch;padding:0 0 14px}
+  .items li.row>a.mn{padding-bottom:6px}
+  .ac{padding:0 14px}.items .ac a.bt{flex:1;padding:0 12px}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -142,6 +161,7 @@ setTimeout(()=>document.documentElement.classList.remove('chk'),5000);
 const $=id=>document.getElementById(id);
 const BASE=location.pathname.replace(/[^/]*$/,'');
 const q=new URLSearchParams(location.search),NEXT=q.get('next');
+const DL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>';
 const ARROW='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>';
 
 function idb(mode,fn){return new Promise((res,rej)=>{const r=indexedDB.open('seminar-view',1);
@@ -168,8 +188,11 @@ function render(m){
     return `<section class="grp"><h2>${esc(g.g)}<small>${n}</small></h2>`+g.subs.map(s=>{
       const feat=s.items.some(i=>i.th),grid=/스크린/.test(s.sg);
       const cls='items'+(feat?' feat':'')+(grid?' grid':'');
-      return `<div class="sub">${s.sg?`<h3>${esc(s.sg)}</h3>`:''}<ul class="${cls}">`+s.items.map(i=>
-        `<li><a href="${BASE}v/${esc(i.u)}">${i.th?`<div class="th"><img src="${BASE}v/${esc(i.th)}" alt="" loading="lazy"></div>`:''}<div class="tx"><b>${esc(i.h)}</b>${i.s?`<span>${esc(i.s)}</span>`:''}</div><span class="ar" aria-hidden="true">${ARROW}</span></a></li>`).join('')+'</ul></div>';
+      return `<div class="sub">${s.sg?`<h3>${esc(s.sg)}</h3>`:''}<ul class="${cls}">`+s.items.map(i=>{
+        const href=`${BASE}v/${esc(i.u)}`;
+        const main=`<a${i.pdf?' class="mn"':''} href="${href}">${i.th?`<div class="th"><img src="${BASE}v/${esc(i.th)}" alt="" loading="lazy"></div>`:''}<div class="tx"><b>${esc(i.h)}</b>${i.s?`<span>${esc(i.s)}</span>`:''}</div><span class="ar" aria-hidden="true">${ARROW}</span></a>`;
+        if(!i.pdf)return `<li>${main}</li>`;
+        return `<li class="row">${main}<div class="ac"><a class="bt w" href="${href}" aria-label="${esc(i.h)} 웹뷰 바로가기">웹뷰 바로가기${ARROW}</a><a class="bt d" href="${BASE}v/${esc(i.pdf)}" download="${esc(i.dn||'')}" aria-label="${esc(i.h)} PDF 다운로드">${DL}PDF</a></div></li>`;}).join('')+'</ul></div>';
     }).join('')+'</section>';
   }).join('');
 }
@@ -178,6 +201,8 @@ async function open(key,fresh){
   const m=await man(key);           // 틀린 비밀번호면 여기서 실패
   if(fresh)await setKey(key);
   await sw();tell('login');
+  // 첫 로그인: 서비스 워커가 이 화면을 맡은 뒤에 목록을 그려야 썸네일 · PDF 링크가 열림
+  if(!navigator.serviceWorker.controller)await new Promise(r=>{navigator.serviceWorker.addEventListener('controllerchange',r,{once:true});setTimeout(r,2000);});
   if(NEXT){GOING=true;location.replace(BASE+'v/'+NEXT.replace(/^\/+/,''));return;}
   render(m);
 }
@@ -212,6 +237,15 @@ $('f').addEventListener('submit',async e=>{
     $('pw').select();
   }finally{$('go').disabled=false;$('gol').textContent='열기';const s=$('go').querySelector('.spin');s&&s.remove();}
 });
+
+// PDF 다운로드: 암호를 푼 파일을 받아 이 기기에 저장(서비스 워커 응답을 바로 내려받으면 일부 브라우저에서 취소됨)
+$('groups').addEventListener('click',async e=>{const a=e.target.closest('a.bt.d');if(!a)return;e.preventDefault();
+  if(a.classList.contains('busy'))return;a.classList.add('busy');const lb=a.lastChild,t0=lb.textContent;lb.textContent='받는 중…';
+  try{const r=await fetch(a.href);if(!r.ok)throw 0;const u=URL.createObjectURL(await r.blob());
+    const x=document.createElement('a');x.href=u;x.download=a.getAttribute('download')||'';document.body.appendChild(x);x.click();x.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),60000);lb.textContent=t0;}
+  catch(_){lb.textContent='다시 시도';setTimeout(()=>lb.textContent=t0,2500);}
+  finally{a.classList.remove('busy');}});
 
 $('out').addEventListener('click',async()=>{await delKey();tell('logout');location.replace(BASE);});
 })();
