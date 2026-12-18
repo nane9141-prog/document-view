@@ -73,12 +73,13 @@ self.addEventListener('fetch', e => {
 async function handle(req, u) {
   let rel = decodeURIComponent(u.pathname.slice(VP.length));
   if (rel === '' || rel.endsWith('/')) rel += 'index.html';
-  const s = await state();
+  let s = await state();
   if (!s) {
     if (req.mode === 'navigate') return Response.redirect(BASE + '?next=' + encodeURIComponent(rel + u.search), 302);
     return new Response('', { status: 403 });
   }
-  const f = s.files[rel];
+  let f = s.files[rel];
+  if (!f) { ST = null; const s2 = await state(); f = s2 && s2.files[rel]; if (f) s = s2; }   // 새로 올라온 자료: 목록을 다시 읽어 확인
   if (!f) return new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   if (f.p) {   // 공개 미디어: 범위 요청(Range)을 그대로 넘겨 영상 탐색이 되게
     return fetch(BASE + 'p/' + f.p.split('/').map(encodeURIComponent).join('/'), { headers: req.headers });

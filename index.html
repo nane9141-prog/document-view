@@ -238,13 +238,16 @@ $('f').addEventListener('submit',async e=>{
   }finally{$('go').disabled=false;$('gol').textContent='열기';const s=$('go').querySelector('.spin');s&&s.remove();}
 });
 
-// PDF 다운로드: 암호를 푼 파일을 받아 이 기기에 저장(서비스 워커 응답을 바로 내려받으면 일부 브라우저에서 취소됨)
+// PDF 다운로드: 암호를 푼 파일을 받아 이 기기에 저장. 앱 안 브라우저(카카오톡 등)이거나 저장이 안 되면 PDF를 바로 열어 줌(거기서 저장 · 공유)
+const INAPP=/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\/|DaumApps|; wv\)/i.test(navigator.userAgent);
 $('groups').addEventListener('click',async e=>{const a=e.target.closest('a.bt.d');if(!a)return;e.preventDefault();
+  if(INAPP){location.href=a.href;return;}
   if(a.classList.contains('busy'))return;a.classList.add('busy');const lb=a.lastChild,t0=lb.textContent;lb.textContent='받는 중…';
-  try{const r=await fetch(a.href);if(!r.ok)throw 0;const u=URL.createObjectURL(await r.blob());
-    const x=document.createElement('a');x.href=u;x.download=a.getAttribute('download')||'';document.body.appendChild(x);x.click();x.remove();
-    setTimeout(()=>URL.revokeObjectURL(u),60000);lb.textContent=t0;}
-  catch(_){lb.textContent='다시 시도';setTimeout(()=>lb.textContent=t0,2500);}
+  try{const r=await fetch(a.href,{cache:'no-store'});if(!r.ok)throw new Error(r.status);const bl=await r.blob();
+    const u=URL.createObjectURL(new Blob([bl],{type:'application/pdf'}));
+    const x=document.createElement('a');x.href=u;x.download=a.getAttribute('download')||'';x.rel='noopener';document.body.appendChild(x);x.click();x.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),120000);lb.textContent=t0;}
+  catch(_){lb.textContent=t0;location.href=a.href;}
   finally{a.classList.remove('busy');}});
 
 $('out').addEventListener('click',async()=>{await delKey();tell('logout');location.replace(BASE);});
